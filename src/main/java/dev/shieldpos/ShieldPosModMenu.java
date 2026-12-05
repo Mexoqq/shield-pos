@@ -1,0 +1,12 @@
+package dev.shieldpos;
+
+import com.terraformersmc.modmenu.api.ConfigScreenFactory;
+import com.terraformersmc.modmenu.api.ModMenuApi;
+
+/** Adds the settings button for this mod in Mod Menu. */
+public class ShieldPosModMenu implements ModMenuApi {
+    @Override
+    public ConfigScreenFactory<?> getModConfigScreenFactory() {
+        return ShieldPosScreen::new;
+    }
+}

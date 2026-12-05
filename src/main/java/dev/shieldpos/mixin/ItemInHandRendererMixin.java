@@ -1,0 +1,38 @@
+package dev.shieldpos.mixin;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.shieldpos.ShieldConfig;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * renderItem() draws only the held item model; the arm is drawn separately in
+ * renderArmWithItem(), so transforming here moves the shield and nothing else.
+ */
+@Mixin(ItemInHandRenderer.class)
+public class ItemInHandRendererMixin {
+    @Inject(method = "renderItem", at = @At("HEAD"))
+    private void shieldpos$transform(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx,
+                                     PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        if (!stack.is(Items.SHIELD)) return;
+        boolean left = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+        if (!left && ctx != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) return;
+
+        ShieldConfig c = ShieldConfig.INSTANCE;
+        float side = left ? -1f : 1f;                    // mirror X / Y+Z rotation for the left hand
+        pose.translate(c.x * side, c.y, c.z);
+        pose.mulPose(Axis.XP.rotationDegrees(c.rotX));
+        pose.mulPose(Axis.YP.rotationDegrees(c.rotY * side));
+        pose.mulPose(Axis.ZP.rotationDegrees(c.rotZ * side));
+        pose.scale(c.scale, c.scale, c.scale);
+    }
+}
