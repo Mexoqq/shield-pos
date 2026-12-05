@@ -5,32 +5,41 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Simple +/- editor. Hold shift for bigger steps. Changes apply live while you hold a shield. */
+/** Editor with two tabs: holding the shield / blocking with it. Changes show live. */
 public class ShieldPosScreen extends Screen {
     private final Screen parent;
+    private static int tab = 0; // 0 = holding, 1 = blocking
+    private record Row(String label, int y, Supplier<Float> get) {}
+    private final List<Row> rows = new ArrayList<>();
+
     public ShieldPosScreen() { this(null); }
     public ShieldPosScreen(Screen parent) { super(Component.literal("Shield position")); this.parent = parent; }
 
     @Override
-    public void onClose() { ShieldConfig.save(); this.minecraft.setScreen(parent); }
-
-    @Override
     protected void init() {
-        ShieldConfig c = ShieldConfig.INSTANCE;
-        int cx = this.width / 2, y = this.height / 2 - 90;
-        y = row("Move X (left/right)", y, cx, 0.05f, () -> c.x, v -> c.x = v);
-        y = row("Move Y (up/down)", y, cx, 0.05f, () -> c.y, v -> c.y = v);
-        y = row("Move Z (away/closer)", y, cx, 0.05f, () -> c.z, v -> c.z = v);
-        y = row("Rotate X (deg)", y, cx, 10f, () -> c.rotX, v -> c.rotX = v);
-        y = row("Rotate Y (deg)", y, cx, 10f, () -> c.rotY, v -> c.rotY = v);
-        y = row("Rotate Z (deg)", y, cx, 10f, () -> c.rotZ, v -> c.rotZ = v);
-        y = row("Scale", y, cx, 0.1f, () -> c.scale, v -> c.scale = v);
-        addRenderableWidget(Button.builder(Component.literal("Reset"), b -> { c.reset(); ShieldConfig.save(); rebuildWidgets(); })
+        rows.clear();
+        ShieldConfig.previewBlock = tab == 1;
+        ShieldConfig.T t = tab == 0 ? ShieldConfig.INSTANCE.hold : ShieldConfig.INSTANCE.block;
+        int cx = this.width / 2, y = this.height / 2 - 100;
+
+        addRenderableWidget(Button.builder(Component.literal(tab == 0 ? "Editing: HOLDING (click to switch)" : "Editing: BLOCKING (click to switch)"),
+            b -> { tab = 1 - tab; ShieldConfig.save(); rebuildWidgets(); }).bounds(cx - 150, y, 300, 20).build());
+        y += 30;
+        y = row("Move X (left/right)", y, cx, 0.05f, () -> t.x, v -> t.x = v);
+        y = row("Move Y (up/down)", y, cx, 0.05f, () -> t.y, v -> t.y = v);
+        y = row("Move Z (away/closer)", y, cx, 0.05f, () -> t.z, v -> t.z = v);
+        y = row("Rotate X (deg)", y, cx, 5f, () -> t.rotX, v -> t.rotX = v);
+        y = row("Rotate Y (deg)", y, cx, 5f, () -> t.rotY, v -> t.rotY = v);
+        y = row("Rotate Z (deg)", y, cx, 5f, () -> t.rotZ, v -> t.rotZ = v);
+        y = row("Scale", y, cx, 0.05f, () -> t.scale, v -> t.scale = v);
+        addRenderableWidget(Button.builder(Component.literal("Reset this tab"), b -> { t.reset(); ShieldConfig.save(); rebuildWidgets(); })
             .bounds(cx - 105, y + 6, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Done"), b -> { ShieldConfig.save(); onClose(); })
+        addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose())
             .bounds(cx + 5, y + 6, 100, 20).build());
     }
 
@@ -39,26 +48,21 @@ public class ShieldPosScreen extends Screen {
             .bounds(cx + 60, y, 20, 18).build());
         addRenderableWidget(Button.builder(Component.literal("+"), b -> { set.accept(get.get() + step); ShieldConfig.save(); })
             .bounds(cx + 84, y, 20, 18).build());
-        labels.add(new Object[]{label, y, get});
+        rows.add(new Row(label, y, get));
         return y + 22;
     }
 
-    private final java.util.List<Object[]> labels = new java.util.ArrayList<>();
+    @Override
+    public void onClose() { ShieldConfig.previewBlock = false; ShieldConfig.save(); this.minecraft.setScreen(parent); }
 
     @Override
-    protected void rebuildWidgets() { labels.clear(); super.rebuildWidgets(); }
+    public void removed() { ShieldConfig.previewBlock = false; }
 
     @Override
-    @SuppressWarnings("unchecked")
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 110, 0xFFFFFFFF);
-        g.drawString(this.font, "hook calls: " + ShieldConfig.dbgItemCalls + "  shield seen: " + ShieldConfig.dbgShieldCalls
-            + "  applied: " + ShieldConfig.dbgApplied + "  ctx: " + ShieldConfig.dbgLastShieldCtx, 6, this.height - 14, 0xFFA0A0A0);
-        g.drawString(this.font, "held now: " + ShieldConfig.dbgLastItems, 6, this.height - 26, 0xFFA0A0A0);
-        for (Object[] l : labels) {
-            float v = ((Supplier<Float>) l[2]).get();
-            g.drawString(this.font, l[0] + ": " + String.format("%.2f", v), this.width / 2 - 105, (int) l[1] + 5, 0xFFE0E0E0);
-        }
+        g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 120, 0xFFFFFFFF);
+        for (Row r : rows)
+            g.drawString(this.font, r.label() + ": " + String.format("%.2f", r.get().get()), this.width / 2 - 150, r.y() + 5, 0xFFE0E0E0);
     }
 }

@@ -3,11 +3,12 @@ package dev.shieldpos.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.shieldpos.ShieldConfig;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,31 +17,36 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * renderItem() draws only the held item model; the arm is drawn separately in
- * renderArmWithItem(), so transforming here moves the shield and nothing else.
+ * Wraps renderArmWithItem: push at the start, move/rotate/scale if the stack is a shield, pop at the end.
+ * Rotation and scale happen around the spot where the item normally sits, so it turns/grows in place.
  */
 @Mixin(ItemInHandRenderer.class)
 public class ItemInHandRendererMixin {
-    @Inject(method = "renderItem", at = @At("HEAD"))
-    private void shieldpos$transform(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx,
-                                     PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-        ShieldConfig.dbgItemCalls++;
-        if (!stack.isEmpty() && (ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND))
-            ShieldConfig.dbgLastItems = (ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? "L=" : "R=") + stack.getItem();
-        // vanilla shield, or any shield-like item (has the blocks_attacks component)
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"))
+    private void shieldpos$push(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand,
+                                float swing, ItemStack stack, float equip, PoseStack pose,
+                                SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        pose.pushPose();
         if (!(stack.is(Items.SHIELD) || stack.has(DataComponents.BLOCKS_ATTACKS))) return;
-        ShieldConfig.dbgShieldCalls++;
-        ShieldConfig.dbgLastShieldCtx = String.valueOf(ctx);
-        boolean left = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-        if (!left && ctx != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) return;
 
-        ShieldConfig.dbgApplied++;
-        ShieldConfig c = ShieldConfig.INSTANCE;
-        float side = left ? -1f : 1f;                    // mirror X / Y+Z rotation for the left hand
-        pose.translate(c.x * side, c.y, c.z);
-        pose.mulPose(Axis.XP.rotationDegrees(c.rotX));
-        pose.mulPose(Axis.YP.rotationDegrees(c.rotY * side));
-        pose.mulPose(Axis.ZP.rotationDegrees(c.rotZ * side));
-        pose.scale(c.scale, c.scale, c.scale);
+        boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
+        boolean blocking = ShieldConfig.previewBlock || (player.isUsingItem() && player.getUsedItemHand() == hand);
+        ShieldConfig.T t = blocking ? ShieldConfig.INSTANCE.block : ShieldConfig.INSTANCE.hold;
+        float side = right ? 1f : -1f;
+
+        pose.translate(t.x * side, t.y, t.z);
+        pose.translate(side * 0.56f, -0.52f, -0.72f);               // pivot = vanilla item position
+        pose.mulPose(Axis.XP.rotationDegrees(t.rotX));
+        pose.mulPose(Axis.YP.rotationDegrees(t.rotY * side));
+        pose.mulPose(Axis.ZP.rotationDegrees(t.rotZ * side));
+        pose.scale(t.scale, t.scale, t.scale);
+        pose.translate(-side * 0.56f, 0.52f, 0.72f);
+    }
+
+    @Inject(method = "renderArmWithItem", at = @At("RETURN"))
+    private void shieldpos$pop(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand,
+                               float swing, ItemStack stack, float equip, PoseStack pose,
+                               SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        pose.popPose();
     }
 }
