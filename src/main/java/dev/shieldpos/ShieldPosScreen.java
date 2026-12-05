@@ -21,13 +21,13 @@ public class ShieldPosScreen extends Screen {
     protected void init() {
         ShieldConfig c = ShieldConfig.INSTANCE;
         int cx = this.width / 2, y = this.height / 2 - 90;
-        y = row("Move X (left/right)", y, cx, 0.02f, () -> c.x, v -> c.x = v);
-        y = row("Move Y (up/down)", y, cx, 0.02f, () -> c.y, v -> c.y = v);
-        y = row("Move Z (away/closer)", y, cx, 0.02f, () -> c.z, v -> c.z = v);
-        y = row("Rotate X (deg)", y, cx, 5f, () -> c.rotX, v -> c.rotX = v);
-        y = row("Rotate Y (deg)", y, cx, 5f, () -> c.rotY, v -> c.rotY = v);
-        y = row("Rotate Z (deg)", y, cx, 5f, () -> c.rotZ, v -> c.rotZ = v);
-        y = row("Scale", y, cx, 0.05f, () -> c.scale, v -> c.scale = v);
+        y = row("Move X (left/right)", y, cx, 0.05f, () -> c.x, v -> c.x = v);
+        y = row("Move Y (up/down)", y, cx, 0.05f, () -> c.y, v -> c.y = v);
+        y = row("Move Z (away/closer)", y, cx, 0.05f, () -> c.z, v -> c.z = v);
+        y = row("Rotate X (deg)", y, cx, 10f, () -> c.rotX, v -> c.rotX = v);
+        y = row("Rotate Y (deg)", y, cx, 10f, () -> c.rotY, v -> c.rotY = v);
+        y = row("Rotate Z (deg)", y, cx, 10f, () -> c.rotZ, v -> c.rotZ = v);
+        y = row("Scale", y, cx, 0.1f, () -> c.scale, v -> c.scale = v);
         addRenderableWidget(Button.builder(Component.literal("Reset"), b -> { c.reset(); ShieldConfig.save(); rebuildWidgets(); })
             .bounds(cx - 105, y + 6, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Done"), b -> { ShieldConfig.save(); onClose(); })
@@ -52,10 +52,10 @@ public class ShieldPosScreen extends Screen {
     @SuppressWarnings("unchecked")
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 110, 0xFFFFFF);
+        g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 110, 0xFFFFFFFF);
         for (Object[] l : labels) {
             float v = ((Supplier<Float>) l[2]).get();
-            g.drawString(this.font, l[0] + ": " + String.format("%.2f", v), this.width / 2 - 105, (int) l[1] + 5, 0xE0E0E0);
+            g.drawString(this.font, l[0] + ": " + String.format("%.2f", v), this.width / 2 - 105, (int) l[1] + 5, 0xFFE0E0E0);
         }
     }
 }
