@@ -20,6 +20,7 @@ public class ShieldConfig {
     // debug readout (not saved): how often the held-item hook ran
     public static transient int dbgItemCalls = 0, dbgShieldCalls = 0, dbgApplied = 0;
     public static transient String dbgLastShieldCtx = "-";
+    public static transient String dbgLastItems = "-";
 
     public static void load() {
         try {

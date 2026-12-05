@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.shieldpos.ShieldConfig;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +25,10 @@ public class ItemInHandRendererMixin {
     private void shieldpos$transform(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx,
                                      PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
         ShieldConfig.dbgItemCalls++;
-        if (!stack.is(Items.SHIELD)) return;
+        if (!stack.isEmpty() && (ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || ctx == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND))
+            ShieldConfig.dbgLastItems = (ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? "L=" : "R=") + stack.getItem();
+        // vanilla shield, or any shield-like item (has the blocks_attacks component)
+        if (!(stack.is(Items.SHIELD) || stack.has(DataComponents.BLOCKS_ATTACKS))) return;
         ShieldConfig.dbgShieldCalls++;
         ShieldConfig.dbgLastShieldCtx = String.valueOf(ctx);
         boolean left = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
