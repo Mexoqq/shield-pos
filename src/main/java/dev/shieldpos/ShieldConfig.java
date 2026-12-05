@@ -17,6 +17,10 @@ public class ShieldConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("shieldpos.json");
     public static ShieldConfig INSTANCE = new ShieldConfig();
 
+    // debug readout (not saved): how often the held-item hook ran
+    public static transient int dbgItemCalls = 0, dbgShieldCalls = 0, dbgApplied = 0;
+    public static transient String dbgLastShieldCtx = "-";
+
     public static void load() {
         try {
             if (Files.exists(FILE)) {

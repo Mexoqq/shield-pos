@@ -53,6 +53,8 @@ public class ShieldPosScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
         g.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 110, 0xFFFFFFFF);
+        g.drawString(this.font, "hook calls: " + ShieldConfig.dbgItemCalls + "  shield seen: " + ShieldConfig.dbgShieldCalls
+            + "  applied: " + ShieldConfig.dbgApplied + "  ctx: " + ShieldConfig.dbgLastShieldCtx, 6, this.height - 14, 0xFFA0A0A0);
         for (Object[] l : labels) {
             float v = ((Supplier<Float>) l[2]).get();
             g.drawString(this.font, l[0] + ": " + String.format("%.2f", v), this.width / 2 - 105, (int) l[1] + 5, 0xFFE0E0E0);

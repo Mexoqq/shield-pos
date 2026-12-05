@@ -23,10 +23,14 @@ public class ItemInHandRendererMixin {
     @Inject(method = "renderItem", at = @At("HEAD"))
     private void shieldpos$transform(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx,
                                      PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        ShieldConfig.dbgItemCalls++;
         if (!stack.is(Items.SHIELD)) return;
+        ShieldConfig.dbgShieldCalls++;
+        ShieldConfig.dbgLastShieldCtx = String.valueOf(ctx);
         boolean left = ctx == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         if (!left && ctx != ItemDisplayContext.FIRST_PERSON_RIGHT_HAND) return;
 
+        ShieldConfig.dbgApplied++;
         ShieldConfig c = ShieldConfig.INSTANCE;
         float side = left ? -1f : 1f;                    // mirror X / Y+Z rotation for the left hand
         pose.translate(c.x * side, c.y, c.z);
